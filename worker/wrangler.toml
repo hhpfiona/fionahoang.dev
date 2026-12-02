@@ -1,0 +1,15 @@
+# cloudflare worker config for the guestbook api
+# see the worker section of the main readme for first time setup
+
+name = "fionahoang-guestbook"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# serves the api at api.fionahoang.dev
+# cloudflare creates the dns record itself on first deploy
+routes = [{ pattern = "api.fionahoang.dev", custom_domain = true }]
+
+[[kv_namespaces]]
+binding = "GUESTBOOK"
+# set this to the id printed by: npx wrangler kv namespace create GUESTBOOK
+id = "set-after-creating-the-namespace"
