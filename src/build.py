@@ -5,7 +5,10 @@
 
 from pathlib import Path
 
+import json
+
 from content import *
+import extras
 
 
 # serif for the dictionary feel and a grotesk for ui text
@@ -41,6 +44,7 @@ SECTIONS = [
     ("languages", "lan·guag·es", "pl. n."),
     ("life", "off the clock", "idiom"),
     ("puzzle", "con·nec·tions", "pl. n."),
+    ("guestbook", "at·tes·ta·tions", "pl. n."),
     ("contact", "con·tact", "v."),
 ]
 
@@ -417,6 +421,11 @@ def build():
     lang_copy = LANG_COPY[:]
     lang_copy[2] = lang_copy[2].replace("Nobody has told me they don't count!", "<mark>Nobody has told me they don't count!</mark>")
 
+    # data the extras script needs goes in as json so the js never has to be templated
+    # the replace stops a stray </script> in the copy from ending the block early
+    site_data = json.dumps({"sections": SECTIONS, "lookup": LOOKUP, "api": GUESTBOOK_API}, ensure_ascii=False).replace("</", "<\\/")
+    thumbs = extras.tabs(SECTIONS)
+
     body = f"""
 <body>
 <!-- set the saved palette before first paint so the page never flashes the wrong colours -->
@@ -424,6 +433,8 @@ def build():
 <div class="cur-dot" aria-hidden="true"></div><div class="cur-ring" aria-hidden="true"></div>
 
 <nav class="topbar" aria-label="Sections"><span class="mono">FH</span>{topbar}</nav>
+<nav class="thumbs" aria-label="Thumb index">{thumbs}</nav>
+<div class="turn" aria-hidden="true"></div>
 
 <div class="layout">
   <aside class="side" aria-label="Page outline">
@@ -451,6 +462,7 @@ def build():
           </ol>
           <p class="etym"><b>ORIGIN</b>From Vietnamese <i lang="vi">Hoàng Hạnh Phương</i>. Published as <i>Phuong Hanh Hoang</i>.</p>
           <p class="see"><b>SEE ALSO</b><a href="#experience">experience</a>, <a href="#research">research</a>, <a href="#languages">languages</a>, <a href="#life">off the clock</a>, <a href="#contact">contact</a></p>
+          <form class="lookup" id="lookup" role="search" autocomplete="off"><label for="lookup-q">LOOK UP</label><span class="lk-field"><span class="lk-in"><input id="lookup-q" type="search" name="q" placeholder="volleyball, python, hire…" maxlength="60" spellcheck="false" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></span><button type="submit">Look up</button></span><p class="lk-out" id="lookup-out" role="status" aria-live="polite"></p></form>
           <p class="hero-links"><a class="pill primary" href="resume.pdf" target="_blank" rel="noopener">Resume (PDF)</a><a class="pill" href="{LINKEDIN}">LinkedIn ↗</a><a class="pill" href="{GITHUB}">GitHub ↗</a><a class="pill" href="mailto:{EMAIL}">Email</a></p>
         </div>
         <figure class="plate hero-plate" data-cursor="look">
@@ -536,6 +548,23 @@ def build():
             <button type="button" class="cx-btn go" id="cx-submit" disabled>Submit</button>
           </div>
           <p class="cx-msg" id="cx-msg" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="guestbook" class="wide" aria-labelledby="gb-h">
+        <div class="head"><h2 id="gb-h">at<span class="dotsep">·</span>tes<span class="dotsep">·</span>ta<span class="dotsep">·</span>tions</h2><span class="pos">plural noun</span><p class="gloss">Evidence that a word was in use, or that someone was here.</p></div>
+        <div class="body">
+          <p class="gb-intro">Sign the dictionary. Your name becomes a small entry of its own, and its first letter goes for a walk on the floor below. Everything here is public, so keep it friendly.</p>
+          <form class="gb-form" id="gb-form" autocomplete="off">
+            <label>Name<input name="name" required maxlength="24" autocomplete="nickname"></label>
+            <label>Use Fiona in a sentence (optional)<input name="note" maxlength="90"></label>
+            <span class="gb-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1"></label></span>
+            <button type="submit">Sign</button>
+          </form>
+          <p class="gb-msg" id="gb-msg" role="status" aria-live="polite"></p>
+          <div class="floor" id="gb-floor" aria-hidden="true"></div>
+          <ol class="gb-list" id="gb-list" aria-label="Signatures"></ol>
+          <button type="button" class="gb-more" id="gb-more" hidden></button>
         </div>
       </section>
 
@@ -691,7 +720,7 @@ document.documentElement.classList.add("js");
   // parse tree follows scroll
   // a section counts as current once its top passes 35 percent down the viewport
   // the bottom of the page forces contact since it is too short to reach that line
-  var ids = ["entry","background","experience","research","languages","life","puzzle","contact"];
+  var ids = {json.dumps([s[0] for s in SECTIONS])};
   var items = Array.prototype.slice.call(document.querySelectorAll(".tree li"));
   var topLinks = Array.prototype.slice.call(document.querySelectorAll(".topbar a"));
   var prog = document.querySelector(".treewrap .prog");
@@ -700,6 +729,8 @@ document.documentElement.classList.add("js");
     items.forEach(function (li, i) {{ li.classList.toggle("active", i === idx); li.classList.toggle("seen", i < idx); }});
     topLinks.forEach(function (a) {{ a.classList.toggle("active", a.getAttribute("data-for") === id); }});
     if (prog) prog.style.height = idx < 0 ? "0px" : (items[idx].offsetTop + 22) + "px";
+    // the thumb tabs listen for this instead of tracking scroll a second time
+    if (id !== setActive.last) {{ setActive.last = id; window.dispatchEvent(new CustomEvent("sectionchange", {{ detail: id }})); }}
   }}
   function onScroll() {{
     var line = window.innerHeight * 0.35, cur = "entry";
@@ -726,10 +757,12 @@ document.documentElement.classList.add("js");
   (function loop() {{ rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18; ring.style.transform = "translate3d(" + rx + "px," + ry + "px,0)"; requestAnimationFrame(loop); }})();
 }})();
 </script>
+<script id="site-data" type="application/json">{site_data}</script>
+<script>{extras.JS}</script>
 </body>
 </html>
 """
-    return HEAD.format(fonts=FONTS, css=CSS) + body
+    return HEAD.format(fonts=FONTS, css=CSS + extras.CSS) + body
 
 
 if __name__ == "__main__":

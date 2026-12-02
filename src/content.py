@@ -61,6 +61,36 @@ LANG_COPY = [
 
 CONTACT = "I'm looking for entry-level software roles, whether that's backend, infrastructure, ML or research engineering, in Toronto, remote in Canada, or further afield. If anything here caught your eye, I'd love to hear from you."
 
+# guestbook api is a cloudflare worker since github pages can only serve files
+# source and setup live in worker/
+GUESTBOOK_API = "https://api.fionahoang.dev"
+
+# look up bar entries as words then section id then optional reply
+# a word with no reply just says which entry it was found under
+# words are matched after lowercasing and stripping accents so "Việt" finds "viet"
+# every reply has to stay true to what the page already says
+LOOKUP = [
+    (["fiona", "hoang", "phuong", "hanh", "fiona hoang", "me", "you", "her"], "entry", "You're looking at her."),
+    (["background", "about", "psychology", "psych", "school", "uoft", "toronto", "university", "degree",
+      "education", "graduate", "grad", "healthcare", "mental health", "cognitive science", "cognition"], "background", None),
+    (["experience", "work", "job", "jobs", "huawei", "noahs ark", "co-op", "coop", "intern", "internship",
+      "infrastructure", "infra", "gpu", "gpus", "nvidia", "qwen", "model serving", "testing", "backend"], "experience", None),
+    (["research", "paper", "papers", "publications", "nlp", "uriel", "uriel+", "acl", "coling", "emnlp", "lrec",
+      "eacl", "sigcse", "pluraltree", "lee lab", "lee language lab"], "research", None),
+    (["languages", "language", "english", "vietnamese", "viet", "french", "francais", "spanish", "espanol",
+      "mandarin", "chinese", "duolingo", "polyglot", "hello", "bonjour", "hola", "xin chao", "nihao"], "languages", None),
+    (["python"], "languages", "Counts, apparently."),
+    (["hobbies", "hobby", "fun", "photos", "volleyball", "setter", "set", "bouldering", "boulder", "climb",
+      "climbing", "bake", "baking", "baker", "cookie", "cookies", "muffin", "muffins", "cake", "cheesecake",
+      "tart", "choir", "sing", "singing", "alto", "a cappella", "acapella", "new resonance", "keyboard", "cat",
+      "cats", "run", "running", "10k", "zoo", "trees", "tree planting", "vietnam", "hot chocolate"], "life", None),
+    (["puzzle", "puzzles", "connections", "game", "games", "wordle", "sudoku", "cryptic"], "puzzle", None),
+    (["guestbook", "sign", "visitors", "attestations", "attest"], "guestbook", "Leave your mark."),
+    (["contact", "email", "hire", "hiring", "recruiter", "interview", "offer", "linkedin", "github", "reach out",
+      "coffee chat"], "contact", None),
+    (["resume", "cv"], "contact", "There's a PDF link here, and one near the top."),
+]
+
 # page head with fonts and css slotted in by build.py
 # braces in the css would break str.format so css goes in as one value
 HEAD = """<!doctype html>
